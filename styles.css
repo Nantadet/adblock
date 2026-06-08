@@ -1,0 +1,37 @@
+/* ซ่อนโฆษณาแบนเนอร์/แถบ/overlay บนหน้า YouTube ที่ไม่ใช่วิดีโอโฆษณา */
+#masthead-ad,
+ytd-action-companion-ad-renderer,
+ytd-display-ad-renderer,
+ytd-video-masthead-ad-advertiser-info-renderer,
+ytd-video-masthead-ad-primary-video-renderer,
+ytd-in-feed-ad-layout-renderer,
+ytd-ad-slot-renderer,
+ytd-promoted-sparkles-web-renderer,
+ytd-promoted-video-renderer,
+ytd-banner-promo-renderer,
+ytd-banner-promo-renderer-background,
+ytd-statement-banner-renderer,
+ytd-player-legacy-desktop-watch-ads,
+ytd-shopping-companion-renderer,
+yt-about-this-ad-renderer,
+yt-mealbar-promo-renderer,
+.ad-slot-renderer,
+masthead-ad,
+.ytp-ad-overlay-container,
+.ytp-ad-overlay-slot,
+.ytp-ad-text-overlay,
+tp-yt-iron-overlay-backdrop,
+#player-ads,
+.ytd-video-masthead-ad-v3-renderer,
+div#root.style-scope.ytd-display-ad-renderer,
+div#sparkles-container.style-scope.ytd-promoted-sparkles-web-renderer,
+div#main-container.style-scope.ytd-promoted-video-renderer,
+/* ข้อความ/ปุ่ม Adblock detection */
+ytd-enforcement-message-view-model,
+.ytp-suggested-action,
+ytd-popup-container:has(ytd-enforcement-message-view-model),
+tp-yt-paper-dialog:has(ytd-enforcement-message-view-model) {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
