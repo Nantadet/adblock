@@ -7,7 +7,40 @@
   const isVisible = (el) => {
     if (!el) return false;
     const style = window.getComputedStyle(el);
-    return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
+    const rect = el.getBoundingClientRect();
+    return (
+      style.display !== 'none' &&
+      style.visibility !== 'hidden' &&
+      style.opacity !== '0' &&
+      rect.width > 0 &&
+      rect.height > 0
+    );
+  };
+
+  const normalizeText = (text) => (text || '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  const clickLikeUser = (el) => {
+    if (!el) return false;
+
+    const target =
+      el.matches('button, a, [role="button"]') ? el : el.querySelector('button, a, [role="button"]') || el;
+
+    try {
+      target.scrollIntoView({ block: 'center', inline: 'center' });
+    } catch (e) {}
+
+    ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((type) => {
+      try {
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
+      } catch (e) {}
+    });
+
+    try {
+      target.click();
+      return true;
+    } catch (e) {
+      return false;
+    }
   };
 
   /* ===========================================================
@@ -82,33 +115,39 @@
   const tryConfirmContinueWatching = () => {
     const dialog =
       document.querySelector('yt-confirm-dialog-renderer') ||
+      document.querySelector('ytd-confirm-dialog-renderer') ||
       document.querySelector('ytmusic-confirm-dialog-renderer');
 
     if (!dialog) return;
 
     const popupContainer = dialog.closest('ytd-popup-container') || dialog.closest('ytmusic-popup-container');
     const containerVisible = !popupContainer || isVisible(popupContainer);
-    const dialogVisible = isVisible(dialog);
 
     if (!containerVisible && !document.hidden) return;
 
     const confirmBtn =
+      dialog.querySelector('#confirm-button button') ||
+      dialog.querySelector('#confirm-button [role="button"]') ||
       dialog.querySelector('#confirm-button') ||
+      dialog.querySelector('yt-button-renderer[dialog-confirm] button') ||
+      dialog.querySelector('yt-button-renderer[dialog-confirm] [role="button"]') ||
       dialog.querySelector('yt-button-renderer[dialog-confirm]') ||
       dialog.querySelector('button.ytp-confirm-dialog-confirm-button') ||
-      Array.from(dialog.querySelectorAll('button, yt-button-renderer')).find((el) => {
-        const text = (el.textContent || '').toLowerCase();
+      Array.from(dialog.querySelectorAll('button, [role="button"], yt-button-renderer, ytd-button-renderer')).find((el) => {
+        const text = normalizeText(el.textContent);
         return (
           text.includes('yes') ||
           text.includes('continue') ||
+          text.includes('ok') ||
+          text.includes('ใช่') ||
+          text.includes('ตกลง') ||
           text.includes('ต่อ') ||
           text.includes('เล่นต่อ') ||
           text.includes('ดูต่อ')
         );
       });
 
-    if (confirmBtn && (dialogVisible || document.hidden)) {
-      confirmBtn.click();
+    if (confirmBtn && clickLikeUser(confirmBtn)) {
       log('กดปุ่ม Continue Watching ให้แล้ว');
     }
 
