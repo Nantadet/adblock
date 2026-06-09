@@ -50,9 +50,7 @@
 
   const origFetch = window.fetch;
   const isAdUrl = (url) =>
-    /doubleclick|googlesyndication|googleadservices|googletagmanager|google-analytics|adservice\.google|pagead\/viewthroughconversion/i.test(
-      url
-    );
+    /doubleclick|googlesyndication|googleadservices|adservice\.google|pagead\/viewthroughconversion/i.test(url);
 
   window.fetch = async function (...args) {
     const req = args[0];
@@ -135,19 +133,6 @@
   /* ===========================================================
      ป้องกัน AdBlock detection ของ YouTube
      =========================================================== */
-  const trapProto = (prop, value) => {
-    try {
-      Object.defineProperty(Object.prototype, prop, {
-        configurable: true,
-        get: () => value,
-      });
-    } catch (e) {}
-  };
-  trapProto('adBlocksFound', 0);
-  trapProto('hasAllowedInstreamAd', true);
-  trapProto('isAdBlockerEnabled', false);
-  trapProto('isAdBlockingEnabled', false);
-
   const patchYtObjects = () => {
     try {
       if (window.ytplayer && window.ytplayer.config && window.ytplayer.config.args) {

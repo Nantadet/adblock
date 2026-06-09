@@ -43,6 +43,37 @@
     }
   };
 
+  const forceEndAd = (player, video) => {
+    let forced = false;
+
+    try {
+      if (player && typeof player.getDuration === 'function' && typeof player.seekTo === 'function') {
+        const duration = player.getDuration();
+        if (duration && isFinite(duration) && duration > 0) {
+          player.seekTo(Math.max(duration - 0.05, 0), true);
+          forced = true;
+        }
+      }
+    } catch (e) {}
+
+    try {
+      if (player && typeof player.setPlaybackRate === 'function') {
+        player.setPlaybackRate(16);
+      }
+    } catch (e) {}
+
+    if (video && video.duration && isFinite(video.duration) && video.duration > 0) {
+      try {
+        video.muted = true;
+        video.playbackRate = 16;
+        video.currentTime = Math.max(video.duration - 0.05, 0);
+        forced = true;
+      } catch (e) {}
+    }
+
+    return forced;
+  };
+
   /* ===========================================================
      0) ฉีด CSS จาก Adblock Filter Binder (ถ้ามี)
      =========================================================== */
@@ -72,24 +103,54 @@
   const trySkipAd = () => {
     const adContainer = document.querySelector('.ad-showing');
     const player = document.querySelector('#movie_player') || document.querySelector('.html5-video-player');
-    const isAdShowing = !!(adContainer || (player && player.classList.contains('ad-showing')));
-
-    if (!isAdShowing) return;
+    const adUi = Array.from(
+      document.querySelectorAll(
+        [
+          '.ytp-ad-player-overlay',
+          '.ytp-ad-player-overlay-instream-info',
+          '.ytp-ad-text',
+          '.ytp-ad-preview-container',
+          '.ytp-ad-duration-remaining',
+          '.ytp-ad-simple-ad-badge',
+          '.ytp-ad-module',
+          '.ytp-ad-overlay-container',
+          '.ytp-ad-clickable-overlay',
+        ].join(',')
+      )
+    ).find(isVisible);
+    const playerAdState = player && typeof player.getAdState === 'function' && player.getAdState();
+    const playerText = normalizeText(player && player.textContent);
+    const hasAdText =
+      /\bad\b|\bads\b|sponsored/.test(playerText) ||
+      playerText.includes('โฆษณา') ||
+      playerText.includes('ข้ามโฆษณา') ||
+      playerText.includes('สนับสนุน');
+    const isAdShowing = !!(
+      adContainer ||
+      adUi ||
+      playerAdState ||
+      hasAdText ||
+      (player && player.classList.contains('ad-showing'))
+    );
 
     const skipSelectors = [
       '.ytp-ad-skip-button',
       '.ytp-ad-skip-button-modern',
+      '.ytp-ad-skip-button-modern button',
+      '.ytp-ad-skip-button-modern [role="button"]',
       '.ytp-skip-ad-button',
       'button.ytp-skip-ad-button',
+      'button[class*="skip"]',
+      '[class*="ad-skip"][role="button"]',
       '.ytp-ad-skip-button-slot',
       '.ytp-ad-skip-button-container button',
     ];
 
     let skipped = false;
     for (const selector of skipSelectors) {
-      const btn = document.querySelector(selector);
-      if (btn && isVisible(btn)) {
-        btn.click();
+      const btn = Array.from(document.querySelectorAll(selector)).find(isVisible);
+      if (btn) {
+        clickLikeUser(btn);
         skipped = true;
         log('กดปุ่มข้ามโฆษณาแล้ว');
         break;
@@ -97,7 +158,24 @@
     }
     if (skipped) return;
 
+    const textSkipBtn = Array.from(document.querySelectorAll('button, [role="button"], .ytp-button')).find((el) => {
+      if (!isVisible(el)) return false;
+      const text = normalizeText(el.textContent || el.getAttribute('aria-label') || el.getAttribute('title'));
+      return text.includes('skip') || text.includes('ข้าม') || text.includes('เธเนเธฒเธก');
+    });
+    if (textSkipBtn && clickLikeUser(textSkipBtn)) {
+      log('เธเธ”เธเธธเนเธกเธเนเธฒเธกเนเธเธฉเธ“เธฒเธเธฒเธเธเนเธญเธเธงเธฒเธก');
+      return;
+    }
+
+    if (!isAdShowing) return;
+
     const video = document.querySelector('video');
+    if (forceEndAd(player, video)) {
+      log('Force-ended ad without skip button');
+      return;
+    }
+
     if (video && video.duration && isFinite(video.duration) && video.duration > 0) {
       try {
         const target = Math.max(video.duration - 0.1, 0);

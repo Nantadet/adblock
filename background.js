@@ -113,15 +113,10 @@ const applyDynamicRules = async (urlFilters) => {
     action: { type: 'block' },
     condition: {
       urlFilter,
+      domainType: 'thirdParty',
       resourceTypes: [
-        'main_frame',
-        'sub_frame',
-        'script',
         'image',
-        'stylesheet',
         'xmlhttprequest',
-        'font',
-        'media',
         'other',
       ],
     },
@@ -150,9 +145,8 @@ const updateFilters = async () => {
   const { networkRules, cosmeticSelectors } = parseFilterLists(combinedText);
   await applyDynamicRules(networkRules);
 
-  const css = cosmeticSelectors.join(',\n') + ' { display: none !important; }';
-  await chrome.storage.local.set({ filterCss: css, filterUpdatedAt: Date.now() });
-  console.log('[YT Helper BG] Cosmetic selectors:', cosmeticSelectors.length);
+  await chrome.storage.local.set({ filterCss: '', filterUpdatedAt: Date.now() });
+  console.log('[YT Helper BG] Cosmetic selectors skipped:', cosmeticSelectors.length);
 };
 
 // อัปเดต filter ตอน install / update / เปิดบราวเซอร์
@@ -175,3 +169,5 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 });
+
+updateFilters().catch((e) => console.error('[YT Helper BG] Initial filter update failed', e));
